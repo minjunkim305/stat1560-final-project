@@ -47,3 +47,12 @@ po/*~
 
 # RStudio Connect folder
 rsconnect/
+
+
+# data stays out of the repo
+/data/
+*.rds
+*.csv
+*.dat.gz
+
+.DS_Store
