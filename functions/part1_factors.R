@@ -37,6 +37,7 @@ summarize_single_factor <- function(clean_data, factor_col) {
     ids = ~PSU,
     strata = ~STRATA,
     weights = ~adjusted_weight,
+    nest = TRUE,
     data = valid_data
   )
   
@@ -49,9 +50,9 @@ summarize_single_factor <- function(clean_data, factor_col) {
     sub_design <- subset(design, in_group)
     m <- svymean(~delay, design = sub_design, na.rm = TRUE)
     
-    rows[[level]] <- data.frame(
+    rows[[as.character(level)]] <- data.frame(
       factor = factor_col,
-      level = level,
+      level = as.character(level),
       n_unweighted = sum(in_group),
       delay_rate = as.numeric(m),
       se = as.numeric(SE(m)),
