@@ -31,6 +31,20 @@ prep_model_data <- function(clean_data) {
     mutate(insurance_type = droplevels(insurance_type))
 }
 
+# Random train/test split. The seed makes the split the same every run, so
+# results can be reproduced.
+split_data <- function(data, train_prop = 0.7, seed = 1560) {
+  if (!is.numeric(train_prop) || length(train_prop) != 1 ||
+      train_prop <= 0 || train_prop >= 1) {
+    stop("train_prop must be a single number between 0 and 1")
+  }
+
+  set.seed(seed)
+  train_rows <- sample(nrow(data), size = round(train_prop * nrow(data)))
+
+  list(train = data[train_rows, ], test = data[-train_rows, ])
+}
+
 # Fit models by train, split, and score
 prediction_model <- function(clean_data, train_prop = 0.7) {
   validate_model_inputs(clean_data, train_prop)

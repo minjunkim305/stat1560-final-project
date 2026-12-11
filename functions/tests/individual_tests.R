@@ -51,3 +51,30 @@ test_that("prep_model_data gives a clear error when a column is missing", {
 
   expect_error(prep_model_data(toy), "poverty_group")
 })
+
+test_that("split_data splits 70/30 with no one in both sets", {
+  toy <- make_toy_data(n = 100)
+  toy$id <- 1:100
+  splits <- split_data(toy, train_prop = 0.7)
+
+  expect_equal(nrow(splits$train), 70)
+  expect_equal(nrow(splits$test), 30)
+  expect_length(intersect(splits$train$id, splits$test$id), 0)
+  expect_setequal(c(splits$train$id, splits$test$id), 1:100)
+})
+
+test_that("split_data gives the same split with the same seed", {
+  toy <- make_toy_data(n = 100)
+  toy$id <- 1:100
+
+  expect_identical(split_data(toy, seed = 5), split_data(toy, seed = 5))
+  expect_false(identical(split_data(toy, seed = 5)$train$id,
+                         split_data(toy, seed = 6)$train$id))
+})
+
+test_that("split_data gives a clear error for a bad train_prop", {
+  toy <- make_toy_data(n = 100)
+
+  expect_error(split_data(toy, train_prop = 1.5), "between 0 and 1")
+  expect_error(split_data(toy, train_prop = 0), "between 0 and 1")
+})
