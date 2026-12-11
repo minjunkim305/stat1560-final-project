@@ -33,11 +33,11 @@ clean_nhis_data <- function(raw_data) {
         TRUE ~ NA_real_
       ),
       
-      # categorizing the individuals by insurance type
+      # categorizing the individuals by insurance type (properly covers all cases)
       insurance_type = case_when(
         insured == 0 ~ "Uninsured",
         insured == 1 & HIMCAID == "Yes" ~ "Medicaid",
-        insured == 1 & HIMCAID == "No" & HIPRIVATE == "Yes" ~ "Private",
+        insured == 1 & HIPRIVATE == "Yes" ~ "Private",
         insured == 1 & HIMCAID == "No" & HIPRIVATE == "No" ~ "Other insured",
         TRUE ~ NA_character_
       ),
@@ -86,13 +86,13 @@ clean_nhis_data <- function(raw_data) {
       sex = SEX,
       
       # calculate the number of chronic conditions by summing the distinct 
-      # conditions listed in the dataset
-      chronic_count = (HYPERTENEV == "Yes") +
-        (CHOLHIGHEV == "Yes") +
-        (DIABETICEV == "Yes") +
-        (DEPRESSEV == "Yes") +
-        (ANXIETYEV == "Yes"),
-      
+      # conditions listed in the dataset, addresses NA scenario with ifelse
+      chronic_count = ifelse(HYPERTENEV == "Yes", 1, 0) +
+        ifelse(CHOLHIGHEV == "Yes", 1, 0) +
+        ifelse(DIABETICEV == "Yes", 1, 0) +
+        ifelse(DEPRESSEV == "Yes", 1, 0) +
+        ifelse(ANXIETYEV == "Yes", 1, 0),
+              
       # adjusting the survey weights for four pooled years by dividing by 4
       adjusted_weight = SAMPWEIGHT / 4
     ) %>%
