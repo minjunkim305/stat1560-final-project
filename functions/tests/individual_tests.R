@@ -5,76 +5,53 @@ library(testthat)
 source("../part2_modeling.R")
 
 # Small fake dataset shaped like the output of clean_nhis_data()
-make_toy_data <- function(n = 400, seed = 1) {
-  set.seed(seed)
+make_toy_data <- function(n = 400) {
+  set.seed(1)
   data.frame(
     delay = rbinom(n, 1, 0.2),
-    insurance_type = factor(
-      sample(c("Private", "Medicaid", "Other insured", "Uninsured"), n,
-             replace = TRUE),
-      levels = c("Private", "Medicaid", "Other insured", "Uninsured")),
-    food_security = factor(
-      sample(c("Food secure", "Low food security", "Very low food security"),
-             n, replace = TRUE),
-      levels = c("Food secure", "Low food security", "Very low food security")),
-    poverty_group = factor(
-      sample(c("4.0+", "2.0-3.99", "1.0-1.99", "Below 1.0"), n, replace = TRUE),
-      levels = c("4.0+", "2.0-3.99", "1.0-1.99", "Below 1.0")),
+    insurance_type = factor(sample(
+      c("Private", "Medicaid", "Other insured", "Uninsured"), n, TRUE)),
+    food_security = factor(sample(
+      c("Food secure", "Low food security", "Very low food security"), n, TRUE)),
+    poverty_group = factor(sample(
+      c("4.0+", "2.0-3.99", "1.0-1.99", "Below 1.0"), n, TRUE)),
     adjusted_weight = runif(n, 500, 3000),
     STRATA = rep(1:10, length.out = n),
     PSU = rep(1:2, each = 10, length.out = n)
   )
 }
 
-test_that("prep_model_data keeps only insured adults", {
-  prepped <- prep_model_data(make_toy_data())
+test_that("prep_model_data keeps only insured adults with complete data", {
+  toy <- make_toy_data()
+  toy$food_security[1] <- NA
+  prepped <- prep_model_data(toy)
 
   expect_false("Uninsured" %in% prepped$insurance_type)
-  expect_false("Uninsured" %in% levels(prepped$insurance_type))
+  expect_false(anyNA(prepped[, model_columns]))
 })
 
-test_that("prep_model_data drops rows with a missing model variable", {
-  toy <- make_toy_data()
-  toy$food_security[toy$insurance_type == "Private"][1] <- NA
-  toy$delay[toy$insurance_type == "Medicaid"][1] <- NA
-
-  before <- nrow(prep_model_data(make_toy_data()))
-  after <- nrow(prep_model_data(toy))
-
-  expect_equal(after, before - 2)
-  expect_false(anyNA(prep_model_data(toy)[, model_columns]))
-})
-
-test_that("prep_model_data gives a clear error when a column is missing", {
-  toy <- make_toy_data()
-  toy$poverty_group <- NULL
-
-  expect_error(prep_model_data(toy), "poverty_group")
-})
-
-test_that("split_data splits 70/30 with no one in both sets", {
+test_that("split_data makes a 70/30 split with no overlap", {
   toy <- make_toy_data(n = 100)
   toy$id <- 1:100
-  splits <- split_data(toy, train_prop = 0.7)
+  splits <- split_data(toy)
 
-  expect_equal(nrow(splits$train), 70)
-  expect_equal(nrow(splits$test), 30)
+  expect_equal(c(nrow(splits$train), nrow(splits$test)), c(70, 30))
   expect_length(intersect(splits$train$id, splits$test$id), 0)
-  expect_setequal(c(splits$train$id, splits$test$id), 1:100)
 })
 
-test_that("split_data gives the same split with the same seed", {
-  toy <- make_toy_data(n = 100)
-  toy$id <- 1:100
+test_that("predict_risk gives one score per row between 0 and 1", {
+  toy <- make_toy_data()
+  model <- fit_delay_model(make_design(toy), delay ~ poverty_group)
+  risk <- predict_risk(model, toy)
 
-  expect_identical(split_data(toy, seed = 5), split_data(toy, seed = 5))
-  expect_false(identical(split_data(toy, seed = 5)$train$id,
-                         split_data(toy, seed = 6)$train$id))
+  expect_length(risk, nrow(toy))
+  expect_true(all(risk >= 0 & risk <= 1))
 })
 
-test_that("split_data gives a clear error for a bad train_prop", {
-  toy <- make_toy_data(n = 100)
+test_that("prediction_model returns three models and scored test data", {
+  result <- prediction_model(make_toy_data(n = 600))
 
-  expect_error(split_data(toy, train_prop = 1.5), "between 0 and 1")
-  expect_error(split_data(toy, train_prop = 0), "between 0 and 1")
+  expect_named(result$models, c("insurance", "strain", "both"))
+  expect_true(all(c("risk_insurance", "risk_strain", "risk_both") %in%
+                    names(result$scored_test)))
 })

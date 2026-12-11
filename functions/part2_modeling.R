@@ -5,6 +5,18 @@ library(survey)
 model_columns <- c("delay", "insurance_type", "food_security",
                    "poverty_group", "adjusted_weight", "STRATA", "PSU")
 
+# The three predictor sets we compare: insurance type alone, financial strain
+# alone, and both together
+model_formulas <- list(
+  insurance = delay ~ insurance_type,
+  strain    = delay ~ food_security + poverty_group,
+  both      = delay ~ insurance_type + food_security + poverty_group
+)
+
+# After the split, a stratum can be left with a single PSU, which would
+# otherwise stop svyglm. "adjust" centers that stratum on the overall mean.
+options(survey.lonely.psu = "adjust")
+
 # Validate inputs for prediction modeling
 validate_model_inputs <- function(clean_data, train_prop) {
   if (!is.data.frame(clean_data) || nrow(clean_data) == 0) {
@@ -45,12 +57,64 @@ split_data <- function(data, train_prop = 0.7, seed = 1560) {
   list(train = data[train_rows, ], test = data[-train_rows, ])
 }
 
-# Fit models by train, split, and score
-prediction_model <- function(clean_data, train_prop = 0.7) {
+# NHIS survey design w PSUs
+make_design <- function(data) {
+  svydesign(
+    ids = ~PSU,
+    strata = ~STRATA,
+    weights = ~adjusted_weight,
+    nest = TRUE,
+    data = data
+  )
+}
+
+# Survey-weighted logistic regression. Quasi-binomial gives the same estimates
+# as binomial but avoids warnings about non-integer weights.
+fit_delay_model <- function(design, formula) {
+  svyglm(formula, design = design, family = quasibinomial())
+}
+
+# Risk score = predicted probability of delaying care (0 to 1) for each row
+predict_risk <- function(model, newdata) {
+  as.numeric(predict(model, newdata = newdata, type = "response"))
+}
+
+# Odds ratios with 95% confidence intervals to read a fitted model
+odds_ratio_table <- function(model) {
+  ci <- confint(model)
+  data.frame(
+    term = names(coef(model)),
+    odds_ratio = exp(coef(model)),
+    lower = exp(ci[, 1]),
+    upper = exp(ci[, 2]),
+    row.names = NULL
+  )
+}
+
+# Fit models by train, split, and score 
+# The scored test set has one risk column per model 
+# (risk_insurance, risk_strain, risk_both) and is the input
+# for Part 3
+prediction_model <- function(clean_data, train_prop = 0.7, seed = 1560) {
   validate_model_inputs(clean_data, train_prop)
-  
-  # TODO
-  # TODO  # TODO  # TODO
-  # TODO
-  
+
+  model_data <- prep_model_data(clean_data)
+  splits <- split_data(model_data, train_prop, seed)
+  train_design <- make_design(splits$train)
+
+  models <- lapply(model_formulas, fit_delay_model, design = train_design)
+
+  scored_test <- splits$test
+  for (name in names(models)) {
+    scored_test[[paste0("risk_", name)]] <- predict_risk(models[[name]],
+                                                         scored_test)
+  }
+
+  list(
+    models = models,
+    odds_ratios = lapply(models, odds_ratio_table),
+    scored_test = scored_test,
+    n_train = nrow(splits$train),
+    n_test = nrow(splits$test)
+  )
 }
