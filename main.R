@@ -43,8 +43,8 @@ targeting_output <- budget_targeting(
 )
 
 
-# 5. Visuals...
-# TODO # TODO # TODO # TODO# TODO # TODO# TODO # TODO# TODO # TODO
-# TODO # TODO# TODO # TODO# TODO # TODO# TODO # TODO
-# TODO # TODO# TODO # TODO# TODO # TODO
-# ?????????????????????????????????????????????
+# 5. Visuals
+delay_plot <- plot_delay_rates(factor_summary)
+gains_plot <- plot_gains(targeting_output$gains_curves, budget_prop = 0.10)
+print(delay_plot)
+print(gains_plot)
