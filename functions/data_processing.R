@@ -1,6 +1,14 @@
 library(dplyr)
 
-# Cleaning the NHIS dataset 
+#' Clean NHIS Data (Data Processing)
+#'
+#' @description Cleans the NHIS dataset for adults surveyed from
+#' 2021 to 2024 by selecting the relevant variables, recoding variables,
+#' creating the necessary categorical groups, and adjusting any survey weights.
+#'
+#' @param raw_data A data frame containing the original NHIS survey data
+#' @return A cleaned data frame with selected variables and adjusted
+#' survey weights for statistical analysis
 clean_nhis_data <- function(raw_data) {
   
   clean_data <- raw_data %>%
