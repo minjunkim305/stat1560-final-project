@@ -13,10 +13,6 @@ model_formulas <- list(
   both      = delay ~ insurance_type + food_security + poverty_group
 )
 
-# After the split, a stratum can be left with a single PSU, which would
-# otherwise stop svyglm. "adjust" centers that stratum on the overall mean.
-options(survey.lonely.psu = "adjust")
-
 # Validate inputs for prediction modeling
 validate_model_inputs <- function(clean_data, train_prop) {
   if (!is.data.frame(clean_data) || nrow(clean_data) == 0) {

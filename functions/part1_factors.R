@@ -13,6 +13,7 @@ validate_factor_inputs <- function(clean_data, factors) {
   if (!all(c("delay", "adjusted_weight", "STRATA", "PSU", factors) %in% names(clean_data))) {
     stop("Required columns missing from clean_data")
   }
+  
 }
 
 
@@ -41,26 +42,28 @@ summarize_single_factor <- function(clean_data, factor_col) {
     data = valid_data
   )
   
-  # 
-  levels_vec <- unique(valid_data[[factor_col]])
+  # Summarize each level in the factor down to a row
+  column_category <- as.character(valid_data[[factor_col]])
+  levels_vec <- unique(column_category)
   rows <- list()
   
   for (level in levels_vec) {
-    in_group <- as.character(valid_data[[factor_col]]) == level
+    in_group <- column_category == level
     sub_design <- subset(design, in_group)
     m <- svymean(~delay, design = sub_design, na.rm = TRUE)
     
     rows[[as.character(level)]] <- data.frame(
       factor = factor_col,
       level = as.character(level),
-      n_unweighted = sum(in_group),
+      n_unweighted = as.numeric(sum(in_group)),
+      n_weighted = as.numeric(sum(weights(sub_design))),
       delay_rate = as.numeric(m),
       se = as.numeric(SE(m)),
       stringsAsFactors = FALSE
     )
   }
-  
   bind_rows(rows)
+  
 }
 
 
