@@ -13,15 +13,21 @@ model_formulas <- list(
   both      = delay ~ insurance_type + food_security + poverty_group
 )
 
+# Check the train/test split proportion. Shared by validate_model_inputs()
+# and split_data() so the rule lives in one place.
+check_train_prop <- function(train_prop) {
+  if (!is.numeric(train_prop) || length(train_prop) != 1 ||
+      is.na(train_prop) || train_prop <= 0 || train_prop >= 1) {
+    stop("train_prop must be a single number between 0 and 1")
+  }
+}
+
 # Validate inputs for prediction modeling
 validate_model_inputs <- function(clean_data, train_prop) {
   if (!is.data.frame(clean_data) || nrow(clean_data) == 0) {
     stop("clean_data must be a non-empty data frame")
   }
-  if (!is.numeric(train_prop) || length(train_prop) != 1 ||
-      train_prop <= 0 || train_prop >= 1) {
-    stop("train_prop must be a single number between 0 and 1")
-  }
+  check_train_prop(train_prop)
 }
 
 # Keep insured adults with every model variable present, so all three models
@@ -33,19 +39,22 @@ prep_model_data <- function(clean_data) {
          paste(missing_cols, collapse = ", "))
   }
 
-  clean_data %>%
+  model_data <- clean_data %>%
     filter(insurance_type != "Uninsured") %>%
     filter(if_all(all_of(model_columns), ~ !is.na(.x))) %>%
     mutate(insurance_type = droplevels(insurance_type))
+
+  # Fail here with a clear message instead of deep inside sample()/svydesign()
+  if (nrow(model_data) == 0) {
+    stop("No insured adults with complete model variables")
+  }
+  model_data
 }
 
 # Random train/test split. The seed makes the split the same every run, so
 # results can be reproduced.
 split_data <- function(data, train_prop = 0.7, seed = 1560) {
-  if (!is.numeric(train_prop) || length(train_prop) != 1 ||
-      train_prop <= 0 || train_prop >= 1) {
-    stop("train_prop must be a single number between 0 and 1")
-  }
+  check_train_prop(train_prop)
 
   set.seed(seed)
   train_rows <- sample(nrow(data), size = round(train_prop * nrow(data)))
