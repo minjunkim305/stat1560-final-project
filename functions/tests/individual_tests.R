@@ -66,7 +66,7 @@ test_that("summarize_single_factor returns NULL when all rows for a factor are N
   expect_null(summarize_single_factor(toy, "food_security"))
 })
 
-test_that("summarize_single_factor ignores invalid weights (zero/negativE)", {
+test_that("summarize_single_factor ignores invalid weights (zero/negative)", {
   toy <- make_part1_toy_data()
   toy$adjusted_weight[1] <- 0
   toy$adjusted_weight[2] <- -5
