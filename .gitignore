@@ -56,3 +56,6 @@ rsconnect/
 *.dat.gz
 
 .DS_Store
+
+# results tables are summaries, not data
+!results/*.csv
