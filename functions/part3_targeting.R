@@ -4,9 +4,9 @@ library(survey)
 #' Validate targeting inputs
 #'
 #' @description Checks that the dataset and budget assumptions are valid.
-#' @param1 scored_data data.frame Scored test dataset
-#' @param2 budget_prop numeric Proportion of adults selected
-#' @param3 dropout_rate numeric Proportion of selected adults who drop out
+#' @param scored_data data.frame Scored test dataset
+#' @param budget_prop numeric Proportion of adults selected
+#' @param dropout_rate numeric Proportion of selected adults who drop out
 #' @return NULL if inputs are valid
 validate_targeting_inputs <- function(scored_data, budget_prop,
                                       dropout_rate = 0) {

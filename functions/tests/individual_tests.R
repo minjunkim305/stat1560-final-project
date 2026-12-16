@@ -48,6 +48,51 @@ test_that("predict_risk gives one score per row between 0 and 1", {
   expect_true(all(risk >= 0 & risk <= 1))
 })
 
+test_that("split_data gives the same split for the same seed", {
+  toy <- make_toy_data(n = 100)
+  toy$id <- 1:100
+
+  expect_equal(split_data(toy, seed = 7)$train$id,
+               split_data(toy, seed = 7)$train$id)
+  expect_false(identical(split_data(toy, seed = 7)$train$id,
+                         split_data(toy, seed = 8)$train$id))
+})
+
+# Known answer: with insurance type as the only predictor, the model's risk
+# for each insurance group should equal that group's weighted delay rate
+test_that("insurance-only model gives each group its weighted delay rate", {
+  toy <- prep_model_data(make_toy_data())
+  model <- fit_delay_model(make_design(toy), delay ~ insurance_type)
+  toy$risk <- predict_risk(model, toy)
+
+  for (group in levels(toy$insurance_type)) {
+    rows <- toy[toy$insurance_type == group, ]
+    expect_equal(unique(round(rows$risk, 10)),
+                 round(weighted.mean(rows$delay, rows$adjusted_weight), 10))
+  }
+})
+
+test_that("odds ratios are exp(coef) and sit inside their 95% CI", {
+  toy <- prep_model_data(make_toy_data())
+  model <- fit_delay_model(make_design(toy), delay ~ food_security)
+  or_table <- odds_ratio_table(model)
+
+  expect_equal(or_table$odds_ratio, unname(exp(coef(model))))
+  expect_true(all(or_table$lower <= or_table$odds_ratio &
+                    or_table$odds_ratio <= or_table$upper))
+})
+
+test_that("bad inputs stop with an error", {
+  toy <- make_toy_data()
+
+  expect_error(prep_model_data(toy[, names(toy) != "PSU"]), "PSU")
+  for (bad_prop in list(0, 1, 2, NA_real_, "0.7")) {
+    expect_error(prediction_model(toy, train_prop = bad_prop), "train_prop")
+  }
+  toy$insurance_type[] <- "Uninsured"
+  expect_error(prep_model_data(toy), "No insured adults")
+})
+
 test_that("prediction_model returns three models and scored test data", {
   result <- prediction_model(make_toy_data(n = 600))
 
