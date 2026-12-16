@@ -5,7 +5,7 @@ Minjun Kim, Eddie Lin, Srijith Rangan
 ## Research Question + Purpose
 
 Health insurance is often intended to make healthcare more accessible, but
-currently many insured adults continue to delay medical care because of cost.
+currently many insured adults in the US continue to delay medical care because of cost.
 By observing this phenomenon, this project investigates whether financial strain 
 is a better predictor of delayed care than insurance type and whether this 
 information can be used to more effectively distribute limited financial 
@@ -83,9 +83,9 @@ head(model_results$scored_test)
 plot_odds_ratios(model_results$odds_ratios)
 ```
 
-This fits three survey-weighted logistic regression models using 70%
+This fits the three survey-weighted logistic regression models using 70%
 of the eligible data and generates predicted risk scores for the
-remaining 30%.
+remaining 30% (this is the test data).
 
 ### Part 3: Budget Targeting
 
@@ -106,7 +106,7 @@ plot_gains(
 plot_budget_results(targeting_results$budget_results)
 ```
 
-This example here evaluates how many delayed-care cases each model reaches when
+The example shown above here evaluates how many delayed-care cases each model reaches when
 financial assistance can be offered to 10% of the eligible population,
 assuming that 10% of selected individuals do not ultimately receive
 assistance (this is the dropout rate).
