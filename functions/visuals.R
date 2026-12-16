@@ -129,3 +129,47 @@ plot_two_factor_heatmap <- function(two_factor_table,
     theme_minimal(base_size = 13) +
     theme(panel.grid = element_blank())
 }
+
+#' Plot budget targeting results
+#'
+#' @param budget_results data.frame Output of Part 3
+#' @return Bar chart comparing reach before and after dropout
+
+plot_budget_results <- function(budget_results) {
+  
+  plot_data <- budget_results %>%
+    select( model,
+      cases_reached,
+      expected_cases_receiving_assistance
+    ) %>%
+   pivot_longer(
+      cols = -model,
+      names_to = "outcome",
+      values_to = "proportion"
+    ) %>%
+    mutate(
+      outcome = case_when(
+        outcome == "cases_reached" ~ "Cases reached",
+        TRUE ~ "Cases receiving assistance"
+      ),
+      model = factor(
+        model,
+        levels = c("Insurance", "Financial strain", "Combined", "Random")
+      )
+    )
+  
+  ggplot(plot_data, aes(x = model, y = proportion,
+                        fill = outcome)) +
+    geom_col(position = "dodge", width = 0.7) +
+    scale_y_continuous(labels = scales::percent) +
+    scale_fill_manual(values = c("#257de0", "#f47230")) +
+    labs(
+      title = "Effectiveness of budget targeting strategies",
+      subtitle = "Before and after accounting for dropout",
+      x = NULL,
+      y = "Share of delayed-care cases",
+      fill = NULL
+    ) +
+    theme_minimal(base_size = 13) +
+    theme(legend.position = "bottom")
+}
