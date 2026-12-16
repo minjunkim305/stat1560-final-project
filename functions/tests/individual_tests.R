@@ -1,6 +1,133 @@
 library(testthat)
+library(dplyr)
+library(survey)
 
-# Part 2 tests
+options(survey.lonely.psu = "adjust")
+
+# --- Part 1 Tests ---
+
+source("../part1_factors.R")
+
+# Create a simple toy dataset with known rows, weights, NAs, and levels
+make_part1_toy_data <- function() {
+  data.frame(
+    delay = c(1, 0, 1, 0, 1, 0, NA),
+    insurance_type = factor(
+      c("Private", "Private", "Medicaid", "Medicaid", "Uninsured", "Private", "Private"),
+      levels = c("Private", "Medicaid", "Other insured", "Uninsured")
+    ),
+    food_security = factor(
+      c("Food secure", "Food secure", "Low food security", "Low food security",
+        "Food secure", NA, "Food secure"),
+      levels = c("Food secure", "Low food security", "Very low food security")
+    ),
+    poverty_group = factor(
+      c("4.0+", "4.0+", "1.0-1.99", "1.0-1.99", "1.0-1.99", "4.0+", "4.0+"),
+      levels = c("4.0+", "2.0-3.99", "1.0-1.99", "Below 1.0")
+    ),
+    adjusted_weight = c(10, 30, 20, 20, 50, 15, 25),
+    STRATA = c(1, 1, 2, 2, 1, 2, 1),
+    PSU = c(1, 2, 1, 2, 1, 2, 2)
+  )
+}
+
+test_that("validate_factor_inputs catches bad data and missing columns", {
+  toy <- make_part1_toy_data()
+  
+  expect_error(validate_factor_inputs(data.frame(), "sex"), "non-empty data frame")
+  expect_error(validate_factor_inputs(list(a = 1), "sex"), "non-empty data frame")
+  expect_error(validate_factor_inputs(toy, character(0)), "non-empty character vector")
+  expect_error(validate_factor_inputs(toy, 123), "non-empty character vector")
+  expect_error(validate_factor_inputs(toy, "missing_col"), "Required columns missing")
+})
+
+test_that("summarize_single_factor drops rows with NA factor / delay", {
+  toy <- make_part1_toy_data()
+  result <- summarize_single_factor(toy, "food_security")
+  
+  # Rows 6 and 7 have NAs, so total counted rows should be 5 instead of 7
+  expect_equal(sum(result$n_unweighted), 5)
+})
+
+test_that("summarize_single_factor computes weighted delay rate for level", {
+  toy <- make_part1_toy_data()
+  result <- summarize_single_factor(toy, "food_security")
+  low_row <- result[result$level == "Low food security", ]
+  
+  expect_equal(low_row$n_unweighted, 2)
+  expect_equal(low_row$n_weighted, 40)
+  expect_equal(low_row$delay_rate, 0.5)
+})
+
+test_that("summarize_single_factor returns NULL when all rows for a factor are NA", {
+  toy <- make_part1_toy_data()
+  toy$food_security[] <- NA
+  
+  expect_null(summarize_single_factor(toy, "food_security"))
+})
+
+test_that("summarize_single_factor ignores invalid weights (zero/negativE)", {
+  toy <- make_part1_toy_data()
+  toy$adjusted_weight[1] <- 0
+  toy$adjusted_weight[2] <- -5
+  
+  res <- summarize_single_factor(toy, "insurance_type")
+  priv_row <- res[res$level == "Private", ]
+  
+  # Only row 6 (w=15, delay=0) remains valid for Private level
+  expect_equal(priv_row$n_unweighted, 1)
+  expect_equal(priv_row$n_weighted, 15)
+  expect_equal(priv_row$delay_rate, 0)
+})
+
+test_that("analyze_factors filters Uninsured only when insured_only = TRUE", {
+  toy <- make_part1_toy_data()
+  
+  insured_result <- analyze_factors(toy, factors = "insurance_type", insured_only = TRUE)
+  all_result <- analyze_factors(toy, factors = "insurance_type", insured_only = FALSE)
+  
+  expect_false("Uninsured" %in% insured_result$level)
+  expect_true("Uninsured" %in% all_result$level)
+  expect_equal(insured_result$factor, rep("insurance_type", nrow(insured_result)))
+})
+
+test_that("analyze_factors summarizes multiple requested factors", {
+  toy <- make_part1_toy_data()
+  output <- analyze_factors(toy, factors = c("food_security", "poverty_group"), insured_only = TRUE)
+  
+  expect_true(all(c("food_security", "poverty_group") %in% output$factor))
+  expect_true(all(c("factor", "level", "n_unweighted", "n_weighted", "delay_rate", "se") %in% names(output)))
+})
+
+test_that("delay_by_two_factors returns expected cells and good weighted rates", {
+  toy <- make_part1_toy_data()
+  result <- delay_by_two_factors(
+    toy,
+    row_factor = "poverty_group",
+    col_factor = "insurance_type",
+    insured_only = TRUE
+  )
+  
+  # Insured rows with non-NA delay (1, 2, 3, 4, 6)
+  # row 1: 4.0+ & Private, delay=1, w=10
+  # row 2: 4.0+ & Private, delay=0, w=30
+  # row 3: 1.0-1.99 & Medicaid, delay=1, w=20
+  # row 4: 1.0-1.99 & Medicaid, delay=0, w=20
+  # row 6: 4.0+ & Private, delay=0, w=15
+  cell_priv_4plus <- result[result$poverty_group == "4.0+" 
+                         & result$insurance_type == "Private", ]
+  cell_med_low <- result[result$poverty_group == "1.0-1.99" 
+                      & result$insurance_type == "Medicaid", ]
+  
+  expect_equal(cell_priv_4plus$n_unweighted, 3)
+  expect_equal(cell_priv_4plus$delay_rate, 10 / (10 + 30 + 15))
+  
+  expect_equal(cell_med_low$n_unweighted, 2)
+  expect_equal(cell_med_low$delay_rate, 0.5)
+  expect_false("Uninsured" %in% result$insurance_type)
+})
+
+# --- Part 2 Tests ---
 
 source("../part2_modeling.R")
 
@@ -100,3 +227,5 @@ test_that("prediction_model returns three models and scored test data", {
   expect_true(all(c("risk_insurance", "risk_strain", "risk_both") %in%
                     names(result$scored_test)))
 })
+
+# --- Part 3 Tests ---
