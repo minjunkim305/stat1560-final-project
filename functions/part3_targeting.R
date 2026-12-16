@@ -11,25 +11,29 @@ library(survey)
 validate_targeting_inputs <- function(scored_data, budget_prop,
                                       dropout_rate = 0) {
   
+  # checking if scored_data is a data frame and that its not empty
   if (!is.data.frame(scored_data) || nrow(scored_data) == 0) {
     stop("scored_data must be a non-empty data frame")
   }
-  
+
+  # checking that the budget proportion is between 0 and 1
   if (budget_prop <= 0 || budget_prop > 1) {
     stop("budget_prop must be between 0 and 1, excluding 0")
   }
   
+  # checking that the dropout rate is between 0 and 1
   if (dropout_rate < 0 || dropout_rate > 1) {
     stop("dropout_rate must be between 0 and 1")
   }
   
+  # checking to make sures that they are delayed cases in the dataset
   if (sum(scored_data$delay) == 0) {
     stop("No delayed-care cases in the dataset")
   }
 }
 
 
-#' Calculate a gains curve
+#' Calculates the gains curve 
 #'
 #' @description Calculates the cumulative proportion of delayed-care
 #' cases reached by targeting the highest-risk adults.
@@ -74,7 +78,7 @@ calculate_gains <- function(scored_data, risk_col) {
 }
 
 
-#' Budget targeting
+#' Budget targeting intervention
 #'
 #' @description Compares gains curves and delayed-care reach
 #' under a limited budget.
@@ -101,9 +105,13 @@ budget_targeting <- function(scored_data, budget_prop = 0.1,
     gains <- gains %>%
       mutate(model = model_names[i])
     
+    # after each run, the data gains-curve for the next model will be 
+    # attached below the existing one
     gains_curves <- bind_rows(gains_curves, gains)
     
     # determining the proportion of cases that are reached at the budget
+    # plots the population_prop against cases_reached, and finds matching 
+    # y-coordinate for the x-coordinate (the budget proportion)
     reach <- approx(
       x = gains$population_prop,
       y = gains$cases_reached,
@@ -124,7 +132,16 @@ budget_targeting <- function(scored_data, budget_prop = 0.1,
         previous_weight = cumulative_weight - group_weight,
         budget_weight = budget_prop * sum(group_weight),
         
-        # determine the proportion selected within each risk group
+        # determines the proportion selected within each risk group
+        
+        # selected if the number of ppl in the risk group is less than
+        # number of ppl budget can allocate
+        
+        # not selected if the number of ppl added between the risk groups 
+        # exceeds the number of ppl budget can allocate 
+        
+        # if only a certain number of ppl from a risk group can be added, then 
+        # the proportion of people that can be selected is added  
         selected = case_when(
           cumulative_weight <= budget_weight ~ 1,
           previous_weight >= budget_weight ~ 0,
@@ -141,7 +158,7 @@ budget_targeting <- function(scored_data, budget_prop = 0.1,
       ) %>%
       mutate(reached = delay * selected)
     
-    # incorporting the survey design components
+    # incorporating the survey design components
     design <- svydesign(
       ids = ~PSU,
       strata = ~STRATA,
@@ -191,6 +208,7 @@ budget_targeting <- function(scored_data, budget_prop = 0.1,
     )
   )
   
+# returning the results as list
   return(list(
     gains_curves = gains_curves,
     budget_results = budget_results
