@@ -72,7 +72,7 @@ ggsave("results/delay_rates.png", delay_plot, width = 7, height = 4.5)
 ggsave("results/gains_curves.png", gains_plot, width = 7, height = 4.5)
 ggsave("results/heatmap.png", heatmap_plot, width = 7, height = 4.5)
 ggsave("results/odds_ratios.png", plot_odds_ratios(model_output$odds_ratios),
-       width = 7, height = 4.5)
+       width = 9.5, height = 5)
 ggsave("results/budget_results.png",
        plot_budget_results(targeting_output$budget_results),
        width = 7, height = 4.5)
