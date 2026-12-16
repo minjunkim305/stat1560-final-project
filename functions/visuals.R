@@ -95,3 +95,37 @@ plot_odds_ratios <- function(odds_ratios) {
     theme_minimal(base_size = 13) +
     theme(legend.position = "bottom")
 }
+
+#' Part 1's delay rates across two factors, heatmap style
+#'
+#' @param two_factor_table data.frame output of delay_by_two_factors()
+#' @param row_factor character factor on the y axis, default poverty_group
+#' @param col_factor character factor on the x axis, default insurance_type
+#' 
+#' @return tiles shaded by weighted delay rate, labeled with rate
+plot_two_factor_heatmap <- function(two_factor_table,
+                                    row_factor = "poverty_group",
+                                    col_factor = "insurance_type") {
+  plot_data <- two_factor_table %>%
+    mutate(
+      row = .data[[row_factor]],
+      col = .data[[col_factor]],
+      # dark tiles get white text so the label stays readable
+      text_color = ifelse(delay_rate > 0.75 * max(delay_rate),
+                          "white", "black")
+    )
+
+  ggplot(plot_data, aes(x = col, y = row, fill = delay_rate)) +
+    geom_tile(color = "white", linewidth = 1) +
+    geom_text(aes(label = sprintf("%.1f%%", 100 * delay_rate),
+                  color = text_color), size = 5) +
+    scale_color_identity() +
+    scale_fill_gradient(low = "#eef4fc", high = "#1c5fae",
+                        labels = scales::percent) +
+    labs(title = "Near-poor adults on private plans delay care most",
+         subtitle = "Insured adults, survey-weighted, 2021-2024",
+         x = NULL, y = "Income vs poverty line",
+         fill = "Delayed care\nbecause of cost") +
+    theme_minimal(base_size = 13) +
+    theme(panel.grid = element_blank())
+}

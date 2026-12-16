@@ -1,7 +1,7 @@
 library(dplyr)
 library(survey)
 
-# Columns that every model needs
+# Define columns that every model needs
 model_columns <- c("delay", "insurance_type", "food_security",
                    "poverty_group", "adjusted_weight", "STRATA", "PSU")
 
@@ -38,7 +38,7 @@ validate_model_inputs <- function(clean_data, train_prop) {
   check_train_prop(train_prop)
 }
 
-#' Prep model data
+#' Prepare model data
 #'
 #' @description Keeps insured adults with every model variable present, so
 #' all three models are fit and scored on the same people. Drops the

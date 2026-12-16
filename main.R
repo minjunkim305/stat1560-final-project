@@ -30,6 +30,8 @@ clean_data <- clean_nhis_data(raw_data)
 
 # 2. Part 1: Survey-weighted descriptive factor analysis
 factor_summary <- analyze_factors(clean_data)
+poverty_by_insurance <- delay_by_two_factors(clean_data)
+print(poverty_by_insurance)
 
 # 3. Part 2: Train/test split & weighted logistic prediction models
 model_output <- prediction_model(clean_data)
@@ -46,5 +48,7 @@ targeting_output <- budget_targeting(
 # 5. Visuals
 delay_plot <- plot_delay_rates(factor_summary)
 gains_plot <- plot_gains(targeting_output$gains_curves, budget_prop = 0.10)
+heatmap_plot <- plot_two_factor_heatmap(poverty_by_insurance)
 print(delay_plot)
 print(gains_plot)
+print(heatmap_plot)
