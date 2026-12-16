@@ -15,18 +15,19 @@ assistance.
 ## Layout
 | Path | Contents |
 |---|---|
-| `run_analysis.R` | Runs Parts 1 to 3 |
-| `functions/data_processing.R` | Load, clean and split the data |
-| `functions/part1_factors.R` | Weighted delay rates by factor |
-| `functions/part2_modeling.R` | Survey-weighted logistic models and risk scores |
+| `main.R` | Runs Parts 1 to 3, calls appropriate functions that make up the entire pipeline |
+| `functions/data_processing.R` | Load, clean and split the NHIS data, adjust weights |
+| `functions/part1_factors.R` | Weighted delay rates by factor + 2-factor table |
+| `functions/part2_modeling.R` | Training/testing split with survey-weighted logistic models and risk scores |
 | `functions/part3_targeting.R` | Gains curves under a limited budget |
 | `functions/visuals.R` | Plots |
 | `functions/tests/individual_tests.R` | Unit tests |
-| `functions/tests/integrated_test.R` | Integration tests |
+| `functions/tests/integrated_test.R` | Integration test of the whole pipeline |
 
 ## Data
-National Health Interview Survey sample-adult records, 2021-2025, from IPUMS NHIS. The data are
-not included in this repository. You can insert `ipums_nhis.rds` in a `data/` folder at the repository root!
+National Health Interview Survey sample-adult records, 2021-2025, from IPUMS NHIS. This analysis, however, only uses 
+2021-2024 as the food insecurity category was not asked in 2025 due to loss of USDA sponsorship after 2024. 
+The data are not included in this repository. You can insert `ipums_nhis.rds` in a `data/` folder at the repository root!
 
 ## Running the Analysis
 

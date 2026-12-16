@@ -1,5 +1,6 @@
 library(dplyr)
 library(ggplot2)
+library(tidyr)
 
 #' Plot delay rates by food security
 #'
@@ -136,17 +137,21 @@ plot_two_factor_heatmap <- function(two_factor_table,
 #' @return Bar chart comparing reach before and after dropout
 
 plot_budget_results <- function(budget_results) {
-  
+
+  # selecting the needed columns to compare targeting strategies  
   plot_data <- budget_results %>%
     select( model,
       cases_reached,
       expected_cases_receiving_assistance
     ) %>%
+  
+  # converting to long format here so that both outcomes can be plotted
    pivot_longer(
       cols = -model,
       names_to = "outcome",
       values_to = "proportion"
     ) %>%
+    # renaming the outcomes for readibility for the legend 
     mutate(
       outcome = case_when(
         outcome == "cases_reached" ~ "Cases reached",
@@ -158,11 +163,14 @@ plot_budget_results <- function(budget_results) {
       )
     )
   
+  # creating the bar chart to compare outcomes across the four models 
   ggplot(plot_data, aes(x = model, y = proportion,
                         fill = outcome)) +
+    # placing the before + after dropout rates right next to each other 
     geom_col(position = "dodge", width = 0.7) +
     scale_y_continuous(labels = scales::percent) +
     scale_fill_manual(values = c("#257de0", "#f47230")) +
+    # adding the labels and the titles 
     labs(
       title = "Effectiveness of budget targeting strategies",
       subtitle = "Before and after accounting for dropout",
@@ -170,6 +178,7 @@ plot_budget_results <- function(budget_results) {
       y = "Share of delayed-care cases",
       fill = NULL
     ) +
+    # setting the overall appearence and legend placement 
     theme_minimal(base_size = 13) +
     theme(legend.position = "bottom")
 }
