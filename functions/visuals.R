@@ -163,7 +163,7 @@ plot_budget_results <- function(budget_results) {
       )
     )
   
-  # creating the bar chart to compare outcomes across the four models 
+  # creating a bar chart graph to compare outcomes across the four models 
   ggplot(plot_data, aes(x = model, y = proportion,
                         fill = outcome)) +
     # placing the before + after dropout rates right next to each other 
