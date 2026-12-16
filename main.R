@@ -56,3 +56,23 @@ heatmap_plot <- plot_two_factor_heatmap(poverty_by_insurance)
 print(delay_plot)
 print(gains_plot)
 print(heatmap_plot)
+
+# 6. Save results
+dir.create("results", showWarnings = FALSE)
+
+write.csv(factor_summary, "results/delay_by_factor.csv", row.names = FALSE)
+write.csv(poverty_by_insurance, "results/poverty_by_insurance.csv",
+          row.names = FALSE)
+write.csv(targeting_output$budget_results, "results/budget_results.csv",
+          row.names = FALSE)
+odds_ratios <- bind_rows(model_output$odds_ratios, .id = "model")
+write.csv(odds_ratios, "results/odds_ratios.csv", row.names = FALSE)
+
+ggsave("results/delay_rates.png", delay_plot, width = 7, height = 4.5)
+ggsave("results/gains_curves.png", gains_plot, width = 7, height = 4.5)
+ggsave("results/heatmap.png", heatmap_plot, width = 7, height = 4.5)
+ggsave("results/odds_ratios.png", plot_odds_ratios(model_output$odds_ratios),
+       width = 7, height = 4.5)
+ggsave("results/budget_results.png",
+       plot_budget_results(targeting_output$budget_results),
+       width = 7, height = 4.5)
