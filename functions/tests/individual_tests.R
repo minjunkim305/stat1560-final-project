@@ -100,3 +100,118 @@ test_that("prediction_model returns three models and scored test data", {
   expect_true(all(c("risk_insurance", "risk_strain", "risk_both") %in%
                     names(result$scored_test)))
 })
+
+
+# Part 3 tests
+
+source("../part3_targeting.R")
+
+# a small fake dataset that resembles the scored test dataset from Part 2
+make_targeting_data <- function() {
+  data.frame(
+    delay = c(1, 1, 0, 0), adjusted_weight = c(100, 100, 100, 100),
+    risk_insurance = c(0.2, 0.1, 0.2, 0.1), risk_strain = c(0.4, 0.3, 0.2, 0.1),
+    risk_both = c(0.5, 0.4, 0.2, 0.1), STRATA = c(1, 1, 1, 1), PSU = c(1, 2, 1, 2)
+  )
+}
+
+
+# check that the invalid budgets and dropout rates are rejected
+test_that("validate_targeting_inputs rejects invalid inputs", {
+  toy <- make_targeting_data()
+  
+  expect_error(validate_targeting_inputs(toy, 0))
+  expect_error(validate_targeting_inputs(toy, 1.5))
+  expect_error(validate_targeting_inputs(toy, 0.1, -0.1))
+  expect_error(validate_targeting_inputs(toy, 0.1, 1.5))
+})
+
+
+# check that datasets without delayed-care cases are rejected
+test_that("validate_targeting_inputs rejects data with no cases", {
+  toy <- make_targeting_data()
+  toy$delay <- 0
+  
+  expect_error(validate_targeting_inputs(toy, 0.1))
+})
+
+
+# check that the gains curve starts at zero and ends at one
+test_that("calculate_gains has correct starting and ending points", {
+  toy <- make_targeting_data()
+  gains <- calculate_gains(toy, "risk_strain")
+  
+  expect_equal(first(gains$population_prop), 0)
+  expect_equal(first(gains$cases_reached), 0)
+  
+  expect_equal(last(gains$population_prop), 1)
+  expect_equal(last(gains$cases_reached), 1)
+})
+
+
+# check that the cumulative proportions are calculated correctly
+test_that("calculate_gains calculates correct proportions", {
+  toy <- make_targeting_data()
+  gains <- calculate_gains(toy, "risk_strain")
+  
+  expect_equal(
+    gains$population_prop,
+    c(0, 0.25, 0.50, 0.75, 1)
+  )
+  expect_equal(
+    gains$cases_reached,
+    c(0, 0.50, 1, 1, 1)
+  )
+})
+
+
+# Check that all three models and random selection are included
+test_that("budget_targeting returns all four strategies", {
+  toy <- make_targeting_data()
+  result <- budget_targeting(toy, budget_prop = 0.1)
+  
+  expect_equal(nrow(result$budget_results), 4)
+  expect_equal(
+    result$budget_results$model,
+    c("Insurance", "Financial strain", "Combined", "Random")
+  )
+})
+
+
+# check that targeting correctly handles groups with tied risk scores
+test_that("budget_targeting correctly handles tied risk scores", {
+  toy <- make_targeting_data()
+  result <- budget_targeting(toy, budget_prop = 0.25)
+  insurance <- result$budget_results %>%
+    filter(model == "Insurance")
+  
+  expect_equal(insurance$cases_reached, 0.25)
+})
+
+
+# Check that dropout correctly reduces expected assistance
+test_that("budget_targeting correctly accounts for dropout", {
+  toy <- make_targeting_data()
+  result <- budget_targeting(
+    toy,
+    budget_prop = 0.25,
+    dropout_rate = 0.1
+  )
+  results <- result$budget_results
+  
+  expect_equal(
+    results$expected_cases_receiving_assistance,
+    results$cases_reached * 0.9
+  )
+})
+
+
+# check that selecting everyone reaches all delayed-care cases
+test_that("a full budget reaches all delayed-care cases", {
+  toy <- make_targeting_data()
+  result <- budget_targeting(toy, budget_prop = 1)
+  expect_equal(
+    result$budget_results$cases_reached,
+    rep(1, 4)
+  )
+})
