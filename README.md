@@ -19,6 +19,7 @@ stat1560-final-project/
 ├── .gitignore                <- keeps data off GitHub
 ├── main.R                    <- runs the whole pipeline
 ├── data/                     <- put ipums_nhis.rds here (not uploaded)
+├── results/                  <- results will save here
 └── functions/
     ├── data_processing.R     <- clean_nhis_data()
     ├── part1_factors.R       <- analyze_factors(), delay_by_two_factors()
