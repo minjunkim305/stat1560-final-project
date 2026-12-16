@@ -150,7 +150,7 @@ Navigate to the project's main folder and use:
 
 ```r
 testthat::test_file("functions/tests/individual_tests.R")
-testthat::test_file("functions/tests/integrated_test.R")
+testthat::test_file("functions/tests/pipeline_tests.R")
 ```
 This ensures the code is working properly and uses fake data. 
 
@@ -182,8 +182,20 @@ This ensures the code is working properly and uses fake data.
 
 ## Output
 
-`main.R` prints the poverty × insurance table and shows three plots. It does
-not save files.
+`main.R` prints the poverty × insurance table, shows the plots, and saves
+these files to `results/`:
+
+| File | Contents |
+|---|---|
+| `delay_by_factor.csv` | Part 1: weighted delay rate, SE, and counts for each level of each factor |
+| `poverty_by_insurance.csv` | Part 1: delay rate for each poverty group × insurance type |
+| `odds_ratios.csv` | Part 2: odds ratios with 95% CIs for all three models |
+| `budget_results.csv` | Part 3: share of delayers reached by each strategy at a 10% budget |
+| `delay_rates.png` | Delay rates by food security |
+| `heatmap.png` | Poverty × insurance heatmap |
+| `odds_ratios.png` | Odds ratios from models |
+| `gains_curves.png` | Gains curves for each strategy |
+| `budget_results.png` | Share of delayers reached at the 10% budget |
 
 ## Results
 
