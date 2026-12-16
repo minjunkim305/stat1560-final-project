@@ -154,16 +154,16 @@ testthat::test_file("functions/tests/integrated_test.R")
 ```
 This ensures the code is working properly and uses fake data. 
 
-**For Part 1:** bad inputs and missing columns stop with an error; rows with a
+- **For Part 1:** bad inputs and missing columns stop with an error; rows with a
   missing factor, missing delay, or a zero/negative weight are dropped; the
   weighted delay rate matches a hand calculation; uninsured adults are removed
   only when `insured_only = TRUE`; the two-factor table has the right cells and rates
-**For Part 2:** only insured adults with complete data are modeled; the split is
+- **For Part 2:** only insured adults with complete data are modeled; the split is
   70/30 with no overlap and the same seed gives the same split; risk scores are
   between 0 and 1; **known answer tests:** an insurance-only model gives each group
   exactly its weighted delay rate; odds ratios equal exp(coefficient) and sit
   inside their confidence interval; bad inputs stop with an error
-**For Part 3:** invalid budgets, dropout rates, and data with no delayers are
+- **For Part 3:** invalid budgets, dropout rates, and data with no delayers are
   rejected; gains curves start at 0 and end at 1 with correct proportions;
   tied risk scores are split correctly; dropout lowers expected assistance;
   a 100% budget reaches every delayer
