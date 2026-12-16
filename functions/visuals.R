@@ -56,3 +56,42 @@ plot_gains <- function(gains_curves, budget_prop = 0.1) {
     theme_minimal(base_size = 13) +
     theme(legend.position = "bottom")
 }
+
+#' Plot odds ratios, insurance-only vs combined model
+#'
+#' @description Shows how the insurance odds ratios change once financial
+#' strain is in the model. Intercepts are dropped.
+#' @param odds_ratios list odds_ratios from prediction_model() (Part 2)
+#' @return ggplot odds ratios with 95% CIs on a log scale
+plot_odds_ratios <- function(odds_ratios) {
+  plot_data <- bind_rows(
+    mutate(odds_ratios$insurance, model = "Insurance only"),
+    mutate(odds_ratios$both, model = "Combined")
+  ) %>%
+    filter(term != "(Intercept)") %>%
+    mutate(
+      # "insurance_typeMedicaid" -> "Medicaid (vs private)" etc
+      label = case_when(
+        startsWith(term, "insurance_type") ~
+          paste(sub("insurance_type", "", term), "(vs private)"),
+        startsWith(term, "food_security") ~
+          paste(sub("food_security", "", term), "(vs food secure)"),
+        startsWith(term, "poverty_group") ~
+          paste("Poverty ratio", sub("poverty_group", "", term), "(vs 4.0+)")
+      ),
+      label = factor(label, levels = rev(unique(label))),
+      model = factor(model, levels = c("Insurance only", "Combined"))
+    )
+
+  ggplot(plot_data, aes(x = odds_ratio, y = label, color = model)) +
+    geom_vline(xintercept = 1, color = "grey60") +
+    geom_pointrange(aes(xmin = lower, xmax = upper),
+                    position = position_dodge(width = 0.5)) +
+    scale_x_log10() +
+    scale_color_manual(values = c("grey50", "#257de0")) +
+    labs(title = "Medicaid looks no different until strain is controlled for",
+         subtitle = "Odds ratios for delaying care, insured adults (training set)",
+         x = "Odds ratio (log scale)", y = NULL, color = NULL) +
+    theme_minimal(base_size = 13) +
+    theme(legend.position = "bottom")
+}
