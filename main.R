@@ -1,12 +1,16 @@
+library(testthat)
 library(dplyr)
 library(survey)
+library(ggplot2)
+
+options(survey.lonely.psu = "adjust")
 
 # Load pipeline modules
-source("functions/data_processing.R")
-source("functions/part1_factors.R")
-source("functions/part2_modeling.R")
-source("functions/part3_targeting.R")
-source("functions/visuals.R")
+source("../functions/data_processing.R")
+source("../functions/part1_factors.R")
+source("../functions/part2_modeling.R")
+source("../functions/part3_targeting.R")
+source("../functions/visuals.R")
 
 # Config Settings/Variables
 dropout_rate <- 0
