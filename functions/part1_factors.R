@@ -2,7 +2,13 @@ library(dplyr)
 library(survey)
 
 
-# Validate inputs before running survey summaries
+#' Validate factor summary inputs
+#'
+#' @description Checks that the given data frame, factor names, and required
+#' survey/outcome columns are present. Ensures validity before running summaries.
+#' @param clean_data data.frame output of clean_nhis_data()
+#' @param factors character vector of factors to summarize
+#' @return NULL / error if an input is invalid
 validate_factor_inputs <- function(clean_data, factors) {
   if (!is.data.frame(clean_data) || nrow(clean_data) == 0) {
     stop("clean_data must be a non-empty data frame")
@@ -17,7 +23,14 @@ validate_factor_inputs <- function(clean_data, factors) {
 }
 
 
-# Compute weighted delay rate, SE, and counts for one single factor
+#' Summarize a single factor
+#'
+#' @description Filters to construct survey rows and account for survey design.
+#' Computes unweighted counts, weighted counts, weighted delay rate, and SE 
+#' for one factor.
+#' @param clean_data data.frame output of clean_nhis_data()
+#' @param factor_col character name of a factor
+#' @return data.frame with one row per level, or NULL if no valid rows exist
 summarize_single_factor <- function(clean_data, factor_col) {
   # Filter rows that aren't complete. Only valid data
   valid_data <- clean_data %>%
